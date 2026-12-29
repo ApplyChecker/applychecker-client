@@ -7,6 +7,7 @@ import type {
   CommonApplication,
   MessageResponse,
 } from "../types";
+import type { WantedSyncState } from "../types/messages";
 
 interface ProgressMessage {
   type: "progress";
@@ -20,6 +21,12 @@ interface PartialDataMessage {
 }
 
 type WantedMessage = ProgressMessage | PartialDataMessage;
+
+interface WantedStorage {
+  wantedData?: CommonApplication[];
+  wantedLastUpdated: string;
+  wantedSyncState?: WantedSyncState;
+}
 
 interface UseWantedApiReturn {
   applications: ApplicationsState;
@@ -42,7 +49,7 @@ function useWantedApi(): UseWantedApiReturn {
   // 초기 로드시 스토리지에서 동기화 상태를 조회
   useEffect(() => {
     const loadStoredData = async () => {
-      const stored = await chrome.storage.local.get([
+      const stored = await chrome.storage.local.get<WantedStorage>([
         "wantedData",
         "wantedLastUpdated",
         "wantedSyncState",

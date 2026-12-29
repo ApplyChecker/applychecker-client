@@ -3,6 +3,7 @@ import type { CommonApplication } from "../popup/types/index";
 
 import parseSaraminHtml from "./utils/parseSaraminHtml";
 import transformApplication from "./utils/transformApplication";
+import mergeApplications from "./utils/mergeApplications";
 import checkUpdateCooldown from "./utils/checkUpdateCooldown";
 
 import wantedApi from "./apis/wantedApi";
@@ -103,7 +104,7 @@ chrome.runtime.onMessage.addListener(
 );
 
 async function fetchWantedData(): Promise<CommonApplication[]> {
-  let currentApplications: WantedApplication[] = [];
+  let currentApplications: CommonApplication[] = [];
 
   const updateSyncState = async (state: Partial<WantedSyncState>) => {
     await chrome.storage.local.set({
@@ -118,25 +119,37 @@ async function fetchWantedData(): Promise<CommonApplication[]> {
 
   try {
     const limit: number = 20;
-    let hasMore: boolean = true;
 
-    const stored = await chrome.storage.local.get(["wantedData"]);
+    const stored = await chrome.storage.local.get<{
+      wantedData?: CommonApplication[];
+    }>(["wantedData"]);
     if (stored.wantedData) currentApplications = stored.wantedData;
 
-    const saveAndNotifyProgress = async (
-      applications: WantedApplication[],
-      current: number,
-      total: number,
-    ) => {
-      const transformed = applications.map(transformApplication);
+    const fetchPage = async (offset: number) => {
+      try {
+        const response = await wantedApi(offset);
+        const applications: WantedApplication[] = response.applications || [];
+
+        return {
+          applications: applications.map(transformApplication),
+          total: response.summary.active as number,
+        };
+      } catch (error) {
+        console.error(`${offset} 번째 데이터를 호출에서 에러가 발생함:`, error);
+        throw error;
+      }
+    };
+
+    const saveAndNotifyProgress = async (total: number) => {
+      const current = Math.min(currentApplications.length, total);
 
       await chrome.storage.local.set({
-        wantedData: transformed,
+        wantedData: currentApplications,
         wantedLastUpdated: new Date().toISOString(),
         wantedSyncState: {
           inProgress: true,
           progress: Math.floor((current / total) * 100),
-          existingCount: transformed.length,
+          existingCount: currentApplications.length,
         },
       });
 
@@ -148,79 +161,73 @@ async function fetchWantedData(): Promise<CommonApplication[]> {
 
       chrome.runtime.sendMessage({
         type: "partialData",
-        data: transformed,
+        data: currentApplications,
       });
-
-      return transformed;
     };
 
-    const initialResponse = await wantedApi(0);
-    const totalApplications = initialResponse.summary.active;
+    const storedStatus = new Map(
+      currentApplications.map((app) => [app.application.id, app.status.main]),
+    );
+    const isStored = (app: CommonApplication) =>
+      storedStatus.has(app.application.id);
+    const isChanged = (app: CommonApplication) =>
+      storedStatus.get(app.application.id) !== app.status.main;
 
-    if (currentApplications.length === 0) {
-      currentApplications = initialResponse.applications || [];
+    const { applications: firstPage, total } = await fetchPage(0);
 
-      await saveAndNotifyProgress(
-        currentApplications,
-        currentApplications.length,
-        totalApplications,
-      );
-    }
-
-    let offset = Math.max(currentApplications.length, limit);
-
-    if (currentApplications.length >= totalApplications) {
-      hasMore = false;
-
+    if (currentApplications.length >= total && !firstPage.some(isChanged)) {
       throw new Error("이미 최신 데이터입니다.");
     }
 
-    while (hasMore) {
-      try {
-        const pageResponse = await wantedApi(offset);
+    // 새 지원 내역은 맨 앞에 추가되므로, 저장된 내역과 이어질 때까지 앞에서부터 조회합니다.
+    // 중간에 실패했을 때 누락된 구간이 생기지 않도록 모두 조회한 뒤에 저장합니다.
+    let latestApplications = firstPage;
+    let page = firstPage;
+    let offset = limit;
 
-        if (
-          !pageResponse.applications ||
-          pageResponse.applications.length === 0
-        ) {
-          break;
-        }
-
-        currentApplications = currentApplications.concat(
-          pageResponse.applications,
-        );
-
-        await saveAndNotifyProgress(
-          currentApplications,
-          currentApplications.length,
-          totalApplications,
-        );
-
-        if (pageResponse.applications.length < limit) {
-          hasMore = false;
-        } else {
-          offset += limit;
-        }
-      } catch (error) {
-        console.error(`${offset} 번째 데이터를 호출에서 에러가 발생함:`, error);
-        hasMore = false;
-        throw error;
-      }
+    while (
+      storedStatus.size > 0 &&
+      page.length === limit &&
+      !page.some(isStored)
+    ) {
+      page = (await fetchPage(offset)).applications;
+      latestApplications = mergeApplications(latestApplications, page);
+      offset += limit;
     }
 
-    const finalTransformed = currentApplications.map(transformApplication);
+    currentApplications = mergeApplications(
+      latestApplications,
+      currentApplications,
+    );
+    await saveAndNotifyProgress(total);
+
+    // 아직 저장하지 못한 이전 지원 내역을 이어서 조회합니다.
+    offset = currentApplications.length;
+    let hasMore = currentApplications.length < total;
+
+    while (hasMore) {
+      page = (await fetchPage(offset)).applications;
+
+      if (page.length === 0) break;
+
+      currentApplications = mergeApplications(currentApplications, page);
+      await saveAndNotifyProgress(total);
+
+      hasMore = page.length === limit;
+      offset += limit;
+    }
 
     await chrome.storage.local.set({
-      wantedData: finalTransformed,
+      wantedData: currentApplications,
       wantedLastUpdated: new Date().toISOString(),
       wantedSyncState: {
         inProgress: false,
         progress: 100,
-        existingCount: finalTransformed.length,
+        existingCount: currentApplications.length,
       },
     });
 
-    return finalTransformed;
+    return currentApplications;
   } catch (error) {
     const errorMessage = (error as Error).message;
 

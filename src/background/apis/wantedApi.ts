@@ -1,5 +1,4 @@
 import getCachedUserId from "../utils/getCachedUserId";
-import getCookieHeader from "../utils/getCookieHeader";
 
 interface WantedErrorResponse {
   message: {
@@ -9,7 +8,6 @@ interface WantedErrorResponse {
 }
 
 const wantedApi = async (currentOffset: number) => {
-  const cookieHeader: string = await getCookieHeader("wanted.co.kr");
   const userId = await getCachedUserId();
   const limit: number = 20;
 
@@ -31,7 +29,6 @@ const wantedApi = async (currentOffset: number) => {
       "wanted-user-agent": "user-web",
       "wanted-user-country": "KR",
       "wanted-user-language": "ko",
-      cookie: cookieHeader,
       Referer:
         "https://www.wanted.co.kr/status/applications/applied?q&start_date=&end_date=",
     },

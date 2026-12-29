@@ -1,5 +1,5 @@
 // components/Switch/Switch.scss
-@import "../../styles/variables.scss";
+@use "../../styles/variables" as *;
 
 .switch {
   position: relative;

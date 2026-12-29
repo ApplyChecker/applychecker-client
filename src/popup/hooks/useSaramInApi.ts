@@ -8,6 +8,11 @@ export interface SaraminApplication {
   status: string;
 }
 
+interface SaraminStorage {
+  saraminData?: CommonApplication[];
+  saraminLastUpdated: string;
+}
+
 interface UseSaraminApiReturn {
   applications: ApplicationsState;
   isLoading: boolean;
@@ -28,7 +33,7 @@ function useSaraminApi(): UseSaraminApiReturn {
   // 저장된 데이터 로드
   useEffect(() => {
     const loadStoredData = async () => {
-      const result = await chrome.storage.local.get([
+      const result = await chrome.storage.local.get<SaraminStorage>([
         "saraminData",
         "saraminLastUpdated",
       ]);

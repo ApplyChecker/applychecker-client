@@ -16,13 +16,7 @@
   "permissions": [
     "scripting",
     "tabs",
-    "activeTab",
-    "webRequest",
-    "storage",
-    "identity",
-    "identity.email",
-    "webNavigation",
-    "cookies"
+    "storage"
   ],
   "host_permissions": ["https://*.wanted.co.kr/*", "https://*.saramin.co.kr/*"],
   "action": {
