@@ -1,17 +1,18 @@
-@import "../../styles/variables.scss";
+@use "sass:map";
+@use "../../styles/variables" as *;
 
 .applications {
   &__trigger {
     width: 100%;
-    padding: map-get($spacing, md);
+    padding: map.get($spacing, md);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    color: map-get($colors, gray-600);
+    color: map.get($colors, gray-600);
     border-radius: 8px;
 
     &:hover {
-      background: map-get($colors, gray-50);
+      background: map.get($colors, gray-50);
     }
   }
 

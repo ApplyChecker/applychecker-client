@@ -120,7 +120,9 @@ async function fetchWantedData(): Promise<CommonApplication[]> {
     const limit: number = 20;
     let hasMore: boolean = true;
 
-    const stored = await chrome.storage.local.get(["wantedData"]);
+    const stored = await chrome.storage.local.get<{
+      wantedData?: WantedApplication[];
+    }>(["wantedData"]);
     if (stored.wantedData) currentApplications = stored.wantedData;
 
     const saveAndNotifyProgress = async (

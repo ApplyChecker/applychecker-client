@@ -1,29 +1,31 @@
-@import "../../styles/variables.scss";
+@use "sass:color";
+@use "sass:map";
+@use "../../styles/variables" as *;
 
 .platform-select {
   background: #f8f9fa;
   border-radius: 16px;
-  padding: map-get($spacing, lg);
+  padding: map.get($spacing, lg);
 
   &__sync-button {
     width: 100%;
-    padding: map-get($spacing, md);
-    background: map-get($colors, primary);
+    padding: map.get($spacing, md);
+    background: map.get($colors, primary);
     color: white;
     border-radius: 8px;
     border: none;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: map-get($spacing, sm);
+    gap: map.get($spacing, sm);
     margin-top: 14px;
 
     &:hover:not(:disabled) {
-      background: darken(map-get($colors, primary), 5%);
+      background: color.adjust(map.get($colors, primary), $lightness: -5%);
     }
 
     &:disabled {
-      background: map-get($colors, gray-400);
+      background: map.get($colors, gray-400);
       cursor: not-allowed;
     }
   }
@@ -31,7 +33,7 @@
   &__title {
     font-size: 16px;
     font-weight: 700;
-    margin-bottom: map-get($spacing, sm);
+    margin-bottom: map.get($spacing, sm);
     margin-top: 0;
   }
 
@@ -44,7 +46,7 @@
   &__item {
     background: white;
     border-radius: 8px;
-    padding: map-get($spacing, sm);
+    padding: map.get($spacing, sm);
     cursor: pointer;
     border: 1px solid #e9ecef;
 

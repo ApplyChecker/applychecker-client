@@ -2,7 +2,7 @@ const COOLDOWN_TIME = 5 * 60 * 1000;
 
 const checkUpdateCooldown = async (platform: string) => {
   const key = `${platform}LastUpdated`;
-  const result = await chrome.storage.local.get(key);
+  const result = await chrome.storage.local.get<Record<string, string>>(key);
   const lastUpdated = result[key];
 
   if (!lastUpdated) return { canUpdate: true };

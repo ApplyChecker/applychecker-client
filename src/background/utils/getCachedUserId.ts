@@ -1,7 +1,14 @@
+interface CachedUserId {
+  cached_wanted_user_id?: string;
+  cached_wanted_user_id_timestamp?: number;
+}
+
 async function extractAndCacheUserId(): Promise<string> {
   try {
     // 먼저 캐시된 userId가 있는지 확인
-    const cached = await chrome.storage.local.get("cached_wanted_user_id");
+    const cached = await chrome.storage.local.get<CachedUserId>(
+      "cached_wanted_user_id",
+    );
     if (cached.cached_wanted_user_id) {
       return cached.cached_wanted_user_id;
     }
@@ -62,7 +69,7 @@ async function extractAndCacheUserId(): Promise<string> {
 
 async function getCachedUserId(): Promise<string> {
   try {
-    const cached = await chrome.storage.local.get([
+    const cached = await chrome.storage.local.get<CachedUserId>([
       "cached_wanted_user_id",
       "cached_wanted_user_id_timestamp",
     ]);
